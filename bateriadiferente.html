@@ -1,0 +1,120 @@
+
+Perguntar à Meta AI...
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bateria Pro - Offline</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0d0d0d; color: white; font-family: 'Segoe UI', Arial, sans-serif;
+            text-align: center; padding: 20px; min-height: 100vh;
+        }
+        h1 { color: #ff6b35; margin-bottom: 10px; font-size: 2.5rem; }
+        p { color: #aaa; margin-bottom: 20px; }
+
+ .ativar-som {
+            background: #16a34a; padding: 20px; border-radius: 12px;
+            border: 3px solid #22c55e; margin: 0 auto 20px; max-width: 650px;
+            cursor: pointer; font-size: 18px; font-weight: bold;
+        }
+ .ativar-som.ativo { display: none; }
+
+ .youtube-controls {
+            background: #1a1a1a; padding: 15px; border-radius: 12px;
+            border: 2px solid #333; margin: 0 auto 20px; max-width: 650px;
+        }
+ .youtube-input {
+            width: 70%; padding: 10px; border-radius: 8px; border: 2px solid #444;
+            background: #0d0d0d; color: white; font-size: 14px; margin-right: 10px;
+        }
+ .youtube-btn {
+            padding: 10px 20px; border-radius: 8px; border: none;
+            background: #dc2626; color: white; font-weight: bold; cursor: pointer;
+        }
+        #playerFrame { margin: 15px auto 0; border-radius: 12px; overflow: hidden; min-height: 200px; background: #000; width: 100%; height: 200px; border: none; }
+ .status { color: #ff6b35; font-size: 12px; margin-top: 8px; }
+
+ .volume-control {
+            background: #1a1a1a; padding: 12px; border-radius: 12px;
+            border: 2px solid #333; margin: 0 auto 20px; max-width: 650px;
+            display: flex; align-items: center; gap: 15px; justify-content: center;
+        }
+ .volume-control label { color: #ff6b35; font-weight: bold; font-size: 14px; }
+ .volume-control input { width: 200px; }
+
+ .drum-kit {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;
+            max-width: 650px; margin: 0 auto;
+        }
+ .drum-pad {
+            background: linear-gradient(145deg, #2a2a2a, #1f1f1f);
+            border: 2px solid #444; border-radius: 12px; padding: 35px 10px;
+            cursor: pointer; transition: all 0.08s ease; user-select: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+ .drum-pad:active,.drum-pad.playing {
+            background: linear-gradient(145deg, #ff6b35, #e85a2a);
+            border-color: #ff8c61; transform: scale(0.96);
+            box-shadow: 0 0 25px rgba(255, 107, 53, 0.8);
+        }
+ .drum-pad span { display: block; font-size: 13px; margin-top: 8px; color: #888; }
+ .drum-pad.playing span { color: #fff; }
+ .key { font-size: 28px; font-weight: bold; color: #ff6b35; }
+ .drum-pad.playing.key { color: #fff; }
+
+        @media (max-width: 650px) {
+    .youtube-input { width: 100%; margin-bottom: 10px; margin-right: 0; }
+    .volume-control { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <h1>🥁 Bateria Pro - Offline</h1>
+    <p>Sons embutidos | Q W E | A S D | Z X C</p>
+
+    <div class="ativar-som" id="btnAtivar" onclick="ativarAudio()">
+        🔊 CLIQUE AQUI PRA ATIVAR O SOM
+    </div>
+
+    <div class="youtube-controls">
+        <input type="text" id="youtubeUrl" class="youtube-input" placeholder="Cole o link: https://www.youtube.com/watch?v=...">
+        <button class="youtube-btn" onclick="carregarVideo()">Carregar</button>
+        <iframe id="playerFrame" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        <div class="status" id="status">Ative o som primeiro!</div>
+    </div>
+
+    <div class="volume-control">
+        <label>Volume Bateria:</label>
+        <input type="range" id="volumeBateria" min="0.1" max="2" value="1" step="0.1">
+        <span id="volValue">1.0x</span>
+    </div>
+
+    <div class="drum-kit">
+        <div class="drum-pad" data-key="81" data-sound="crash"><div class="key">Q</div>Crash</div>
+        <div class="drum-pad" data-key="87" data-sound="ride"><div class="key">W</div>Ride</div>
+        <div class="drum-pad" data-key="69" data-sound="hihat-open"><div class="key">E</div>Hi-Hat</div>
+        <div class="drum-pad" data-key="65" data-sound="tom-high"><div class="key">A</div>Tom 1</div>
+        <div class="drum-pad" data-key="83" data-sound="snare"><div class="key">S</div>Caixa</div>
+        <div class="drum-pad" data-key="68" data-sound="tom-mid"><div class="key">D</div>Tom 2</div>
+        <div class="drum-pad" data-key="90" data-sound="hihat-closed"><div class="key">Z</div>Hi-Hat</div>
+        <div class="drum-pad" data-key="88" data-sound="kick"><div class="key">X</div>Bumbo</div>
+        <div class="drum-pad" data-key="67" data-sound="tom-floor"><div class="key">C</div>Surdo</div>
+    </div>
+
+    <script>
+        let audioContext;
+        let audioLiberado = false;
+        const buffers = {};
+        const volumes = {
+            'kick': 1.0, 'snare': 0.9, 'hihat-closed': 0.6, 'hihat-open': 0.6,
+            'tom-high': 0.9, 'tom-mid': 0.9, 'tom-floor': 1.0, 'crash': 0.7, 'ride': 0.7
+        };
+        let masterVolume = 1.0;
+
+        // SAMPLES EMBUTIDOS - WAV em base64 curtinho
+        const samples = {
+            // Bumbo - 808 grave
+            'kick': 'data:audio/wav;base64,UklGRiS/AQBXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQS/AQAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
